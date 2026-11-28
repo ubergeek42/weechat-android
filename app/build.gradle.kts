@@ -12,15 +12,12 @@ dependencies {
 
     implementation(libs.slf4j.android)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.legacy.support.v4)
     implementation(libs.androidx.annotation) // For @Nullable/@NonNull
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.emoji2)
     implementation(libs.androidx.preference.ktx)  // preference fragment & al
-    implementation(libs.androidx.legacy.preference.v14) // styling for the fragment
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.lifecycle.common.java8)
     implementation(libs.androidx.sharetarget)
     implementation(libs.material)
 
