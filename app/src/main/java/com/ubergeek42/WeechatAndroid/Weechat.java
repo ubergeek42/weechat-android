@@ -3,6 +3,7 @@
 
 package com.ubergeek42.WeechatAndroid;
 
+import static com.ubergeek42.WeechatAndroid.utils.MemoryTrimmerKt.attachDelayedMemoryTrimmer;
 import static com.ubergeek42.WeechatAndroid.views.ViewUtilsKt.startTrackingResumedActivities;
 
 import android.app.Application;
@@ -39,6 +40,7 @@ public class Weechat extends Application {
         super.onCreate();
         application = this;
         applicationContext = getApplicationContext();
+        attachDelayedMemoryTrimmer(this);
         startTrackingResumedActivities();
         JodaTimeAndroid.init(applicationContext);
         if (EmojiUtilKt.SHOULD_EMOJIFY) EmojiUtilKt.initEmojiCompat();
