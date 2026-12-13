@@ -117,6 +117,7 @@ enum class KeyType(val displayName: String, vararg algorithms: String) {
 ////////////////////////////////////////////////////////////////////////////////////////////////
 
 
+@Suppress("DEPRECATION") // ServerHostKeyVerifier
 @Serializable class SSHServerKeyVerifier : ServerHostKeyVerifier {
     fun interface Listener {
         fun onChange()

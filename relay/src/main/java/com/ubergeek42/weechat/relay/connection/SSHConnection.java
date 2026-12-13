@@ -22,6 +22,7 @@ import java.security.cert.CertificateException;
 
 import static com.ubergeek42.weechat.relay.connection.RelayConnection.CONNECTION_TIMEOUT;
 
+@SuppressWarnings("deprecation") // Connection, ServerHostKeyVerifier, etc
 public class SSHConnection implements IConnection {
     final public static String KEYSTORE_ALIAS = "ssh-connection-key-0";
     final public static byte[] STORED_IN_KEYSTORE_MARKER = new byte[]{13, 37};
