@@ -83,6 +83,17 @@ class LinesTest {
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
 
+    @Test fun `lines received while fetching survive replacement without duplicates`() {
+        val lines = Lines()
+        lines.onMoreLinesRequested(10)
+        lines.addLast(makeLine(2))
+        lines.addLast(makeLine(3))
+        lines.replaceLines(listOf(makeLine(1), makeLine(2)))
+        lines.onLinesListed()
+
+        lines.assertUnfilteredConformsTo(hasPointer(1), hasPointer(2), hasPointer(3))
+    }
+
     @Test fun `Day change markers appear before the first line of each day`() {
         val lines = Lines().apply { displayDayChange = true }
         lines.addLast(makeLine(0, timestamp = JAN_1_2026))

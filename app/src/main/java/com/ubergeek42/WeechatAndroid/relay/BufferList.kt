@@ -7,9 +7,11 @@ import androidx.annotation.AnyThread
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
 import cats.warn
+import com.ubergeek42.WeechatAndroid.Weechat
 import com.ubergeek42.WeechatAndroid.notifications.Hotlist
 import com.ubergeek42.WeechatAndroid.service.Events.SendMessageEvent
 import com.ubergeek42.WeechatAndroid.service.P
+import com.ubergeek42.weechat.relay.protocol.ApiError
 import com.ubergeek42.weechat.relay.protocol.Infolist
 import com.ubergeek42.weechat.relay.protocol.BufferList
 import com.ubergeek42.weechat.relay.protocol.LineList
@@ -31,8 +33,14 @@ object BufferList {
 
     ////////////////////////////////////////////////////////////////////////////////////// lifecycle
 
-    @JvmStatic @WorkerThread fun onServiceAuthenticated() {
+    private var foreground = false
+    private var authenticated = false
+    private var refreshingEvents = true
+    private var syncGeneration = 0
+
+    @JvmStatic @WorkerThread @Synchronized fun onServiceAuthenticated() {
         setupDefaultMessageHandlers()
+        authenticated = true
 
         SendMessageEvent.fire(
             listOf(
@@ -41,22 +49,54 @@ object BufferList {
                 //LastLinesSpec.request,          // see Lines.shouldAddSquiggleOnNewLastLine
                 //LastReadLineSpec.request,
                 //HotlistSpec.request,
-                buildJsonObject {
-                    put("request", "POST /api/sync")
-
-                    putJsonObject("body") {
-                        put("colors", "weechat")
-                        putJsonArray("options") {
-                            add("weechat.look.day_change")
-                        }
-                    }
-                }
+                makeSyncRequest(!foreground)
             ).joinToString(",", prefix = "[", postfix = "]")
         )
     }
 
-    @JvmStatic @AnyThread fun onServiceStopped() {
+    @JvmStatic @AnyThread @Synchronized fun onServiceStopped() {
+        authenticated = false
+        refreshingEvents = true
+        syncGeneration++
         handlers.clear()
+        lineRequests.clear()
+        pendingBuffers.forEach { (pointer, pending) ->
+            showPendingPlaceholder(pointer, pending)
+            pending.inFlight = 0
+            pending.failed = true
+        }
+    }
+
+    @JvmStatic @AnyThread @Synchronized fun onAppVisibilityChanged(isForeground: Boolean) {
+        if (foreground == isForeground) return
+        foreground = isForeground
+        if (!authenticated) return
+        val sync = makeSyncRequest(!foreground)
+        SendMessageEvent.fire(if (foreground) {
+            listOf(OptionsSpec.dayChangeRequest, BufferSpec.listBuffersRequest, sync)
+                .joinToString(",", prefix = "[", postfix = "]")
+        } else sync)
+    }
+
+    private fun makeSyncRequest(notifyOnly: Boolean): String {
+        refreshingEvents = true
+        val generation = ++syncGeneration
+        val id = addOneOffMessageHandler<RelayObject> { obj, _ ->
+            if (obj is ApiError) {
+                warn { "sync failed: ${obj.code} ${obj.message}" }
+            } else if (generation == syncGeneration && !notifyOnly) {
+                refreshingEvents = false
+            }
+        }
+        return buildJsonObject {
+            put("request", "POST /api/sync")
+            put("request_id", id)
+            putJsonObject("body") {
+                put("colors", "weechat")
+                put("notify_only", notifyOnly)
+                putJsonArray("options") { add("weechat.look.day_change") }
+            }
+        }.toString()
     }
 
     //////////////////////////////////////////////////////////////////////////////////////// buffers
@@ -113,7 +153,7 @@ object BufferList {
     @AnyThread inline fun <reified T : RelayObject> addOneOffMessageHandler(handler: RelayObjectHandler<T>): String =
         addOneOffMessageHandler(T::class.java, handler)
 
-    @JvmStatic @WorkerThread fun handleMessage(obj: RelayObject?, id: String) {
+    @JvmStatic @WorkerThread @Synchronized fun handleMessage(obj: RelayObject?, id: String) {
         if (obj != null) {
             handlers[id]?.handleMessage(obj, id) ?: warn { "no handler for message id: $id" }
         }
@@ -172,6 +212,7 @@ object BufferList {
 
     @MainThread fun requestLinesForBuffer(pointer: Long, numberOfLines: Int) {
         val id = addOneOffMessageHandler(LineListingHandler(pointer))
+        lineRequests[pointer] = id
         SendMessageEvent.fire(LineSpec.makeLastLinesRequest(id, pointer, numberOfLines))
     }
 
@@ -189,6 +230,76 @@ object BufferList {
         fun handleMessage(obj: T, id: String)
     }
 
+    private class PendingBuffer {
+        val lines = mutableListOf<Line>()
+        var inFlight = 0
+        var failed = false
+    }
+
+    private val pendingBuffers = mutableMapOf<Long, PendingBuffer>()
+    private val lineRequests = ConcurrentHashMap<Long, String>()
+
+    private fun queueLine(pointer: Long, line: Line) {
+        val pending = pendingBuffers.getOrPut(pointer) { PendingBuffer() }
+        if (pending.lines.none { it.pointer == line.pointer }) pending.lines.add(line)
+        if (pending.failed) showPendingPlaceholder(pointer, pending)
+        requestPendingBuffer(pointer, pending)
+    }
+
+    private fun showPendingPlaceholder(pointer: Long, pending: PendingBuffer) {
+        findByPointerNoWarn(pointer)?.let { Hotlist.reportMissingHotLines(it, pending.lines) }
+    }
+
+    private fun requestPendingBuffer(pointer: Long, pending: PendingBuffer) {
+        if (!authenticated || pending.inFlight != 0 || pending.failed || pending.lines.isEmpty()) return
+        pending.inFlight = pending.lines.size
+        val id = addOneOffMessageHandler<RelayObject> { obj, _ ->
+            // resolved meanwhile by a buffer listing
+            if (pendingBuffers[pointer] !== pending) return@addOneOffMessageHandler
+            val entry = (obj as? BufferList)?.singleOrNull()
+            if (entry == null || entry.pointer != pointer) {
+                val detail = if (obj is ApiError) "${obj.code} ${obj.message}" else "invalid response"
+                warn { "could not retrieve buffer $pointer: $detail; will retry on next buffer listing" }
+                pending.inFlight = 0
+                pending.failed = true
+                showPendingPlaceholder(pointer, pending)
+            } else {
+                val buffer = findByPointerNoWarn(pointer) ?: BufferSpec(entry)
+                    .toBuffer(openWhileRunning = true).also { buffers.add(it) }
+                BufferSpec(entry).updateBuffer(buffer)
+                val count = pending.inFlight
+                val ready = pending.lines.take(count)
+                pending.lines.subList(0, count).clear()
+                pending.inFlight = 0
+                addPendingLines(buffer, ready)
+                notifyBuffersChanged()
+                if (pending.lines.isEmpty()) pendingBuffers.remove(pointer)
+                else requestPendingBuffer(pointer, pending)
+            }
+        }
+        SendMessageEvent.fire(buildJsonObject {
+            put("request", "GET /api/buffers/$pointer?colors=weechat")
+            put("request_id", id)
+        }.toString())
+    }
+
+    private fun addPendingLines(buffer: Buffer, lines: List<Line>) {
+        lines.forEach {
+            buffer.addLineBottom(it, avoidDuplicateLine = true)
+            buffer.onLineAdded()
+        }
+        Hotlist.discardMissingHotLines(buffer.pointer, lines)
+    }
+
+    // a buffer listing has fresh metadata for every buffer, so it resolves all pending lines
+    private fun resolvePendingBuffers(listed: List<Buffer>) {
+        pendingBuffers.forEach { (pointer, pending) ->
+            val buffer = listed.firstOrNull { it.pointer == pointer }
+            if (buffer != null) addPendingLines(buffer, pending.lines)
+            else Hotlist.discardMissingHotLines(pointer, pending.lines)
+        }
+        pendingBuffers.clear()
+    }
 
     private fun setupDefaultMessageHandlers() {
         ////////////////////////////////////////////////////////////////////////////////////////////
@@ -196,18 +307,28 @@ object BufferList {
         ////////////////////////////////////////////////////////////////////////////////////////////
 
         addMessageHandler<BufferList>("listbuffers") { obj, _ ->
+            val oldBuffers = this.buffers
             val buffers = CopyOnWriteArrayList<Buffer>()
 
             obj.forEach { entry ->
-                val buffer = BufferSpec(entry).toBuffer(openWhileRunning = false)
+                val spec = BufferSpec(entry)
+                val buffer = findByPointerNoWarn(spec.pointer)?.also { spec.updateBuffer(it) }
+                    ?: spec.toBuffer(openWhileRunning = false)
                 buffers.add(buffer)
-
-                findByPointerNoWarn(buffer.pointer)?.let { existingBuffer ->
-                    buffer.copyOldDataFrom(existingBuffer)
-                }
             }
 
             this.buffers = buffers
+            resolvePendingBuffers(buffers)
+            oldBuffers.filterNot { old -> buffers.any { it.pointer == old.pointer } }
+                .forEach { it.onBufferClosed() }
+
+            if (foreground) {
+                buffers.filter { it in oldBuffers }.forEach { buffer ->
+                    Weechat.runOnMainThread {
+                        if (shouldRefreshLines(buffer)) buffer.refreshAfterSync()
+                    }
+                }
+            }
 
             notifyBuffersChanged()
             Hotlist.makeSureHotlistDoesNotContainInvalidBuffers()
@@ -413,8 +534,12 @@ object BufferList {
         addMessageHandler<LineList>("_buffer_line_added") { obj, _ ->
             obj.forEach { entry ->
                 val spec = LineSpec(entry)
-                findByPointer(spec.bufferPointer)?.let { buffer ->
-                    buffer.addLineBottom(spec.toLine())
+                val buffer = findByPointerNoWarn(spec.bufferPointer)
+                val line = spec.toLine()
+                if (refreshingEvents || buffer == null || pendingBuffers.containsKey(spec.bufferPointer)) {
+                    queueLine(spec.bufferPointer, line)
+                } else {
+                    buffer.addLineBottom(line)
                     buffer.onLineAdded()
                 }
             }
@@ -442,8 +567,12 @@ object BufferList {
     @JvmStatic fun clearPrecomputedLayoutsEtcForAllBuffers() {
         buffers.forEach { it.clearPrecomputedLayoutsEtc() }
     }
+    @Synchronized private fun shouldRefreshLines(buffer: Buffer): Boolean =
+        authenticated && foreground && buffers.any { it === buffer }
+
     private class LineListingHandler(private val bufferPointer: Long) : RelayObjectHandler<LineList> {
         override fun handleMessage(obj: LineList, id: String) {
+            if (!lineRequests.remove(bufferPointer, id)) return
             findByPointer(bufferPointer)?.let { buffer ->
                 val newLines = ArrayList<Line>(obj.count())
 

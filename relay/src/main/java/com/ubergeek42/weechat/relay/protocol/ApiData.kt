@@ -225,8 +225,11 @@ data class OptionBody(
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
 @JsonIgnoreUnknownKeys
-data class Noop(val code: Int) : ApiData() {
-    override val requestId: String = "noop"; // FIXME: why not in superclass?
+data class Noop(
+    val code: Int,
+    @SerialName("request_id")
+    override val requestId: String? = "noop",
+) : ApiData() {
 
     override val eventName: String? = null; // FIXME: why not in superclass?
 
@@ -235,8 +238,25 @@ data class Noop(val code: Int) : ApiData() {
     }
 }
 
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+@JsonIgnoreUnknownKeys
+data class ErrorPayload(
+    val code: Int,
+    val message: String,
+    @SerialName("request_id")
+    override val requestId: String? = null,
+) : ApiData() {
+    override val eventName: String? = null
+    override fun toRelayObject(): ApiError = ApiError(code, message)
+}
+
+class ApiError(val code: Int, val message: String) : RelayObject()
+
 object PayloadSerializer : JsonContentPolymorphicSerializer<ApiData>(ApiData::class) {
     override fun selectDeserializer(element: JsonElement): DeserializationStrategy<ApiData> {
+        val code = element.jsonObject["code"]?.jsonPrimitive?.content?.toIntOrNull()
+        if (code != null && code >= 400) return ErrorPayload.serializer()
         val type = element.jsonObject["body_type"]?.jsonPrimitive?.content
         return when (type) {
             "version" -> VersionPayload.serializer()

@@ -74,7 +74,12 @@ class RelayService : Service(), IObserver {
         EventBus.getDefault().register(this)
     }
 
-    @MainThread @Trace override fun onDestroy() {
+    @MainThread @Trace @Synchronized override fun onDestroy() {
+        if (state.contains(AUTHENTICATED)) {
+            changeState(EnumSet.of(STOPPED))
+            goodbye()
+        }
+        connection?.disconnect()
         EventBus.getDefault().unregister(this)
         P.saveStuff()
         Network.get().unregister(this)

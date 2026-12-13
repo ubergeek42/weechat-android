@@ -45,6 +45,10 @@ class Lines {
 
     private val filtered = ArrayDeque<Line>()
     private val unfiltered = ArrayDeque<Line>()
+    private val linesAddedWhileFetching = mutableListOf<Line>()
+    private var fetchedLineCount = 0
+
+    fun containsLine(pointer: Long) = unfiltered.any { it.pointer == pointer }
 
     private var skipUnfiltered = -1
     private var skipFiltered = -1
@@ -129,12 +133,23 @@ class Lines {
 
     fun replaceLines(lines: Collection<Line>) {
         if (status != Status.Fetching) return
+        val added = linesAddedWhileFetching.toList()
+        linesAddedWhileFetching.clear()
+        fetchedLineCount = lines.size
         unfiltered.clear()
         filtered.clear()
 
         for (line in lines) {
-            addLast(line)
+            unfiltered.addLast(line)
+            if (line.isVisible) filtered.addLast(line)
         }
+        added.forEach {
+            if (!containsLine(it.pointer)) {
+                unfiltered.addLast(it)
+                if (it.isVisible) filtered.addLast(it)
+            }
+        }
+        dayChangeLineAugmenter.clear()
         mayHaveSquiggleLines = false
     }
 
@@ -151,7 +166,10 @@ class Lines {
         if (line.isVisible) filtered.addLast(line)
         dayChangeLineAugmenter.clear()
 
-        if (status == Status.Fetching) return
+        if (status == Status.Fetching) {
+            linesAddedWhileFetching.add(line)
+            return
+        }
 
         if (skipFiltered >= 0 && line.isVisible) skipFiltered++
         if (skipUnfiltered >= 0) skipUnfiltered++
@@ -162,6 +180,7 @@ class Lines {
     ////////////////////////////////////////////////////////////////////////////////////////////////
 
     fun onMoreLinesRequested(newSize: Int) {
+        linesAddedWhileFetching.clear()
         if (status != Status.Init) maxUnfilteredSize = newSize
         status = Status.Fetching
     }
@@ -170,7 +189,7 @@ class Lines {
     // while the app is connecting and has already requested lines
     fun onLinesListed() {
         if (status != Status.Fetching) return
-        status = if (unfiltered.size == maxUnfilteredSize)
+        status = if (fetchedLineCount == maxUnfilteredSize)
                 Status.CanFetchMore else Status.EverythingFetched
         setSkipsUsingPointer()
     }

@@ -7,6 +7,8 @@ import android.app.Application
 import android.content.Context
 import android.content.Context.INPUT_METHOD_SERVICE
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
@@ -21,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.ubergeek42.WeechatAndroid.R
 import com.ubergeek42.WeechatAndroid.Weechat.application
 import com.ubergeek42.WeechatAndroid.WeechatActivity
+import com.ubergeek42.WeechatAndroid.relay.BufferList
 import com.ubergeek42.WeechatAndroid.utils.applicationContext
 import com.ubergeek42.WeechatAndroid.upload.dp_to_px
 import com.ubergeek42.WeechatAndroid.upload.f
@@ -259,6 +262,19 @@ val resumedActivities = mutableListOf<Activity>()
 
 fun startTrackingResumedActivities() {
     application.registerActivityLifecycleCallbacks(object : DefaultActivityLifecycleCallbacks {
+        private val handler = Handler(Looper.getMainLooper())
+        private var startedActivities = 0
+        private val background = Runnable { BufferList.onAppVisibilityChanged(false) }
+
+        override fun onActivityStarted(activity: Activity) {
+            handler.removeCallbacks(background)
+            if (startedActivities++ == 0) BufferList.onAppVisibilityChanged(true)
+        }
+
+        override fun onActivityStopped(activity: Activity) {
+            if (--startedActivities == 0) handler.postDelayed(background, 700)
+        }
+
         override fun onActivityResumed(activity: Activity) {
             resumedActivities.add(activity)
         }

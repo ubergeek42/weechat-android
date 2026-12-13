@@ -159,7 +159,8 @@ public class RelayConnection {
         eventStream.post(() -> observer.onMessage(message));
 
         // ID_LIST_BUFFERS must get requested after onAuthenticated() (BufferList does that)
-        if (ID_LIST_BUFFERS.equals(message.getID())) setState(STATE.BUFFERS_LISTED);
+        if (ID_LIST_BUFFERS.equals(message.getID()) && state == STATE.AUTHENTICATED)
+            setState(STATE.BUFFERS_LISTED);
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////

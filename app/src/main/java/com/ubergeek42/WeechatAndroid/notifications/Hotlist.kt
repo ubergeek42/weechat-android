@@ -85,7 +85,7 @@ data class HotlistBuffer(
     //        messages are valid, the list now looks something like this:
     //            ? ? ? <message> <message> ?
     //        instead of displaying it like this, let's clear it for the sake of simplicity
-    fun updateByBuffer(buffer: Buffer, invalidateMessages: Boolean) {
+    fun updateByBuffer(buffer: HotlistBuffer, invalidateMessages: Boolean) {
         val newHotCount = buffer.hotCount
         val newFullName = buffer.fullName
         val newShortName = buffer.shortName
@@ -106,18 +106,18 @@ data class HotlistBuffer(
             copy(
                 fullName = newFullName,
                 shortName = newShortName,
-                isPrivate = buffer.type == BufferSpec.Type.Private,
+                isPrivate = buffer.isPrivate,
                 hotCount = newHotCount,
                 messages = messages,
             ).pushUpdate(newMessageAsync = newHotCount > hotCount)
         }
     }
 
-    fun updateOnHotLine(buffer: Buffer, line: Line) {
+    fun updateOnHotLine(buffer: Buffer, line: Line, replaceMissing: Boolean = false) {
         val message = HotlistMessage.fromLine(line, this)
 
         copy(
-            hotCount = hotCount + 1,
+            hotCount = hotCount + if (replaceMissing && hotCount > messages.size) 0 else 1,
             messages = messages + message,
         ).pushUpdate(newMessage = true)
 
@@ -148,6 +148,8 @@ data class HotlistBuffer(
 
 internal var hotlistBuffers = mapOf<Long, HotlistBuffer>()
 
+private val missingHotLines = mutableMapOf<Long, MutableSet<Long>>()
+
 
 private fun HotlistBuffer.pushUpdate(
     newMessage: Boolean = false,
@@ -174,14 +176,61 @@ private fun HotlistBuffer.pushUpdate(
 object Hotlist {
     fun reportNewHotLine(buffer: Buffer, line: Line) {
         notificationHandler.post {
-            getHotBuffer(buffer).updateOnHotLine(buffer, line)
+            val replaceMissing = removeMissingHotLine(buffer.pointer, line.pointer)
+            getHotBuffer(buffer).updateOnHotLine(buffer, line, replaceMissing)
+        }
+    }
+
+    fun reportMissingHotLines(buffer: Buffer, lines: List<Line>) {
+        val snapshot = HotlistBuffer.fromBuffer(buffer)
+        val pointers = lines.filter { buffer.isHotLine(it) }.map { it.pointer }
+        if (pointers.isEmpty()) return
+        notificationHandler.post {
+            val missing = missingHotLines.getOrPut(snapshot.pointer) { mutableSetOf() }
+            val added = pointers.count { missing.add(it) }
+            if (added > 0) {
+                val hotBuffer = hotlistBuffers[snapshot.pointer] ?: snapshot
+                hotBuffer.copy(hotCount = hotBuffer.hotCount + added)
+                    .pushUpdate(newMessageAsync = true)
+            }
+        }
+    }
+
+    // drops placeholders for lines that turned out not to be hot. call after adding the lines:
+    // reportNewHotLine tasks are queued first and replace the placeholders of actual hot lines
+    fun discardMissingHotLines(bufferPointer: Long, lines: List<Line>) {
+        val pointers = lines.map { it.pointer }
+        notificationHandler.post {
+            val removed = pointers.count { removeMissingHotLine(bufferPointer, it) }
+            if (removed == 0) return@post
+            hotlistBuffers[bufferPointer]?.let { hotBuffer ->
+                val placeholders = hotBuffer.hotCount - hotBuffer.messages.size
+                if (placeholders > 0) {
+                    hotBuffer.copy(hotCount = hotBuffer.hotCount - minOf(removed, placeholders))
+                        .pushUpdate()
+                }
+            }
         }
     }
 
     fun adjustHotListForBuffer(buffer: Buffer, invalidateMessages: Boolean) {
-        notificationHandler.post {
-            getHotBuffer(buffer).updateByBuffer(buffer, invalidateMessages)
+        synchronized(buffer) {
+            val snapshot = HotlistBuffer.fromBuffer(buffer).copy(hotCount = buffer.hotCount)
+            notificationHandler.post {
+                val adjusted = snapshot.copy(hotCount = snapshot.hotCount +
+                    (missingHotLines[snapshot.pointer]?.size ?: 0))
+                val hotBuffer = hotlistBuffers[snapshot.pointer]
+                    ?: adjusted.copy(hotCount = 0)
+                hotBuffer.updateByBuffer(adjusted, invalidateMessages)
+            }
         }
+    }
+
+    private fun removeMissingHotLine(bufferPointer: Long, linePointer: Long): Boolean {
+        val missing = missingHotLines[bufferPointer] ?: return false
+        val removed = missing.remove(linePointer)
+        if (missing.isEmpty()) missingHotLines.remove(bufferPointer)
+        return removed
     }
 
     fun makeSureHotlistDoesNotContainInvalidBuffers() {

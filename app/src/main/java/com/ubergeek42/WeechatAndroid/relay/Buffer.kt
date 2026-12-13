@@ -79,7 +79,6 @@ class Buffer @WorkerThread constructor(
 
         if (updater.updateShortName) {
             shortcuts.updateShortcutNameIfNeeded(this@Buffer)
-            if (!silently) Hotlist.adjustHotListForBuffer(this, false)
         }
 
         if (updater.updateTitle) {
@@ -96,6 +95,7 @@ class Buffer @WorkerThread constructor(
                 lines.displayDayChange = displayDayChange
             }
         }
+        if (updater.updateShortName && !silently) Hotlist.adjustHotListForBuffer(this, false)
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -232,6 +232,17 @@ class Buffer @WorkerThread constructor(
     val hotCount: Int
         get() = if (type == BufferSpec.Type.Private) unreads + highlights else highlights
 
+    @Synchronized fun isHotLine(line: Line): Boolean {
+        val highlight = line.notifyLevel == LineSpec.NotifyLevel.Highlight
+        return (highlight || line.notifyLevel == LineSpec.NotifyLevel.Private) &&
+            !isLineSuppressed(line, highlight)
+    }
+
+    private fun isLineSuppressed(line: Line, highlight: Boolean) =
+        watchedKeys.isNotEmpty() || type == BufferSpec.Type.HardHidden ||
+            (P.filterLines && !line.isVisible) || notify == Notify.NeverAddToHotlist ||
+            (notify == Notify.AddHighlightsOnly && !highlight)
+
     ////////////////////////////////////////////////////////////////////////////////////////////////
     /////////////////////////////////////////////////////////////// stuff called by message handlers
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -254,7 +265,7 @@ class Buffer @WorkerThread constructor(
         }
     }
 
-    @WorkerThread fun addLineBottom(line: Line) {
+    @WorkerThread fun addLineBottom(line: Line, avoidDuplicateLine: Boolean = false) {
         if (bufferEyes.isNotEmpty()) line.ensurePrecomputedLayout()
 
         val notifyHighlight = line.notifyLevel == LineSpec.NotifyLevel.Highlight
@@ -262,15 +273,11 @@ class Buffer @WorkerThread constructor(
         val notifyPmOrMessage = line.notifyLevel == LineSpec.NotifyLevel.Message || notifyPm
 
         synchronized(this) {
-            lines.addLast(line)
+            if (!avoidDuplicateLine || !lines.containsLine(line.pointer)) lines.addLast(line)
 
             // notify levels: 0 none 1 highlight 2 message 3 all
             // treat hidden lines and lines that are not supposed to generate a “notification” as read
-            if (watchedKeys.isNotEmpty()
-                    || type == BufferSpec.Type.HardHidden
-                    || (P.filterLines && !line.isVisible)
-                    || notify == Notify.NeverAddToHotlist
-                    || (notify == Notify.AddHighlightsOnly && !notifyHighlight)) {
+            if (isLineSuppressed(line, notifyHighlight)) {
                 if (notifyHighlight) { readHighlights++ }
                 else if (notifyPmOrMessage) { readUnreads++ }
             } else {
@@ -297,6 +304,11 @@ class Buffer @WorkerThread constructor(
                 resetUnreadsAndHighlights()
             }
         }
+    }
+
+    @MainThread @Synchronized fun refreshAfterSync() {
+        lines.status = Lines.Status.Init
+        if (bufferEyes.isNotEmpty()) requestMoreLines()
     }
 
     var lastSeenLine: Long
