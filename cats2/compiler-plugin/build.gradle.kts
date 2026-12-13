@@ -1,8 +1,8 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    `embedded-kotlin`
-    kotlin("plugin.power-assert") version embeddedKotlinVersion
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.powerassert)
 }
 
 dependencies {

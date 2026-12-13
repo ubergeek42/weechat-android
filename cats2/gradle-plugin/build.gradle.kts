@@ -1,5 +1,6 @@
 plugins {
-    `kotlin-dsl`
+    `java-gradle-plugin`
+    alias(libs.plugins.kotlin.jvm)
 }
 
 dependencies {

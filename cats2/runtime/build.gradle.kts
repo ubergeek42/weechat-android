@@ -1,3 +1,3 @@
 plugins {
-    `embedded-kotlin`
+    alias(libs.plugins.kotlin.jvm)
 }

@@ -33,7 +33,7 @@ import org.jetbrains.kotlin.ir.symbols.IrPropertySymbol
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.util.getAnnotation
-import org.jetbrains.kotlin.ir.util.getValueArgument
+import org.jetbrains.kotlin.ir.util.getAnnotationArgumentValue
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.util.isAnonymousObject
 import org.jetbrains.kotlin.ir.util.kotlinFqName
@@ -199,10 +199,8 @@ class LoggingTransformer(val pluginContext: IrPluginContext, val moduleLoggerCal
         }
 
         fun prependName(klass: IrClass) {
-            val name = when (val annotation = klass.getAnnotation(nameAnnotationFqName)) {
-                null -> klass.name.asString()
-                else -> (annotation.getValueArgument(Name.identifier("name")) as IrConst).value as String
-            }
+            val name = klass.getAnnotationArgumentValue<String>(nameAnnotationFqName, "name")
+                    ?: klass.name.asString()
             concat.arguments.addFirst(irString(name))
             concat.arguments.addFirst(irString("/"))
         }
