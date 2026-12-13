@@ -406,11 +406,13 @@ object BufferList {
             }
         }
 
+         */
+
         ////////////////////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////////////// lines
         ////////////////////////////////////////////////////////////////////////////////////////////
 
-        addMessageHandler<Hdata>("_buffer_line_added") { obj, _ ->
+        addMessageHandler<LineList>("_buffer_line_added") { obj, _ ->
             obj.forEach { entry ->
                 val spec = LineSpec(entry)
                 findByPointer(spec.bufferPointer)?.let { buffer ->
@@ -426,8 +428,9 @@ object BufferList {
                 buffer.onLinesCleared()
             }
         }
+         */
 
-        addMessageHandler<Hdata>("_buffer_line_data_changed") { obj, _ ->
+        addMessageHandler<LineList>("_buffer_line_data_changed") { obj, _ ->
             if (!P.handleBufferLineDataChanged) return@addMessageHandler
 
             obj.forEach { entry ->
@@ -438,7 +441,6 @@ object BufferList {
                 }
             }
         }
-         */
     }
 
     @JvmStatic fun clearPrecomputedLayoutsEtcForAllBuffers() {
