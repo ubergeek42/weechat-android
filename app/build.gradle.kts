@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.gitversionplugin)
     id("cats")
 }
 
@@ -146,7 +145,7 @@ kotlin {
     }
 }
 
-fun versionBanner(): String {
-    val versionDetails: groovy.lang.Closure<com.palantir.gradle.gitversion.VersionDetails> by extra
-    return with(versionDetails()) { "$lastTag-$commitDistance-g$gitHash" }
-}
+fun versionBanner() = providers
+        .exec { commandLine("git", "describe", "--long") }
+        .standardOutput.asText.get().trim()
+

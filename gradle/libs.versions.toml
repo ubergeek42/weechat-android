@@ -25,7 +25,6 @@ material = "1.14.0"
 mockito = "5.23.0"
 nvwebsocketclient = "2.14"
 okhttp = "5.5.0"
-gitversionplugin = "5.0.0"
 robolectric = "4.17-beta-3" # 4.16 does not support API 37
 slf4j-android = "2.0.20-0"
 slf4j-api = "2.0.18"
@@ -83,7 +82,6 @@ kotlin-compiler = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "gradle" }
 android-library = { id = "com.android.library", version.ref = "gradle" }
-gitversionplugin = { id = "com.palantir.git-version", version.ref = "gitversionplugin" }
 tasktree = { id = "com.dorongold.task-tree", version.ref = "tasktree" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
