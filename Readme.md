@@ -32,6 +32,18 @@ Pull requests are welcome—but please check with us on IRC before starting a su
 
 ### Changelog
 
+##### v1.12
+
+* Add preference for line height, paragraph spacing and font features
+* Fix display of multi-line (multi-paragraph) text
+* Support for variable fonts on API >= 35
+* Support for typefaces made of multiple fonts
+* Rounded corners for highlights
+* Support for WeeChat v5.0.0 (WeeChat protocol only)
+* Fix an issue with media picker for uploads
+* Make app work with predictive back gesture
+* Bump SDK version to 37
+
 ##### v1.11
 * Use snackbars for error messages
 * Include full traceback with errors when available
