@@ -77,7 +77,7 @@ class StrategyPreferenceActivity : FullScreenEditTextPreferenceActivity() {
 
     override fun validate(value: String) =
         try {
-            Config.parseConfig(value) != null
+            Config.parseConfig(value)
             true
         } catch (e: Exception) {
             showSnackbar(e)
