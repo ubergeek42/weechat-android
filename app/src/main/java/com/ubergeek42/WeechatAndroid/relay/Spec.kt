@@ -35,6 +35,11 @@ enum class Notify(val value: Int) {
 
 @JvmInline value class BufferSpec(val entry: com.ubergeek42.weechat.Buffer) {
     inline val pointer: Long get() = entry.pointer
+    inline val number: Int get() = entry.number
+    inline val fullName: String get() = entry.fullName
+    inline val shortName: String? get() = entry.shortName
+    inline val title: String? get() = entry.title
+    inline val type: Type get() = entry.localVariables?.let(Type::fromLocalVariables) ?: Type.Channel
 
     fun updateBuffer(buffer: Buffer, silently: Boolean = false) {
         buffer.update(silently) {

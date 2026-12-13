@@ -213,8 +213,7 @@ object BufferList {
             Hotlist.makeSureHotlistDoesNotContainInvalidBuffers()
         }
 
-        /*
-        addMessageHandler<Hdata>("_buffer_opened") { obj, _ ->
+        addMessageHandler<BufferList>("_buffer_opened") { obj, _ ->
             obj.forEach { entry ->
                 val buffer = BufferSpec(entry).toBuffer(openWhileRunning = true)
                 buffers.add(buffer)
@@ -223,7 +222,7 @@ object BufferList {
             notifyBuffersChanged()  // todo this wasn't present before -- why?
         }
 
-        addMessageHandler<Hdata>("renumber") { obj, _ ->
+        addMessageHandler<BufferList>("renumber") { obj, _ ->
             obj.forEachExistingBuffer { spec, buffer ->
                 val number = spec.number
 
@@ -237,7 +236,7 @@ object BufferList {
         }
 
 
-        addMessageHandler<Hdata>("_buffer_renamed") { obj, _ ->
+        addMessageHandler<BufferList>("_buffer_renamed") { obj, _ ->
             obj.forEachExistingBuffer { spec, buffer ->
                 buffer.update { fullName = spec.fullName; shortName = spec.shortName }
             }
@@ -246,7 +245,7 @@ object BufferList {
         }
 
 
-        addMessageHandler<Hdata>("_buffer_title_changed") { obj, _ ->
+        addMessageHandler<BufferList>("_buffer_title_changed") { obj, _ ->
             obj.forEachExistingBuffer { spec, buffer ->
                 buffer.update { title = spec.title }
             }
@@ -255,7 +254,7 @@ object BufferList {
         }
 
 
-        addMessageHandler<Hdata>("_buffer_localvar_added", "_buffer_localvar_changed", "_buffer_localvar_removed") {
+        addMessageHandler<BufferList>("_buffer_localvar_added", "_buffer_localvar_changed", "_buffer_localvar_removed") {
                 obj, _ ->
             obj.forEachExistingBuffer { spec, buffer ->
                 buffer.update { type = spec.type }
@@ -265,12 +264,12 @@ object BufferList {
         }
 
 
-        addMessageHandler<Hdata>("_buffer_moved", "_buffer_merged") { _, _ ->
+        addMessageHandler<BufferList>("_buffer_moved", "_buffer_merged") { _, _ ->
             SendMessageEvent.fire(BufferSpec.renumberRequest)
         }
 
 
-        addMessageHandler<Hdata>("_buffer_hidden", "_buffer_unhidden") { obj, id ->
+        addMessageHandler<BufferList>("_buffer_hidden", "_buffer_unhidden") { obj, id ->
             val hidden = id == "_buffer_hidden"
 
             obj.forEachExistingBuffer { _, buffer ->
@@ -281,7 +280,7 @@ object BufferList {
         }
 
 
-        addMessageHandler<Hdata>("_buffer_closing") { obj, _ ->
+        addMessageHandler<BufferList>("_buffer_closing") { obj, _ ->
             obj.forEachExistingBuffer { _, buffer ->
                 buffers.remove(buffer)
                 buffer.onBufferClosed()
@@ -289,7 +288,6 @@ object BufferList {
 
             notifyBuffersChanged()
         }
-         */
 
 
         addMessageHandler<Infolist>("options") { obj, _ ->
@@ -422,13 +420,11 @@ object BufferList {
             }
         }
 
-        /*
-        addMessageHandler<Hdata>("_buffer_cleared") { obj, _ ->
+        addMessageHandler<BufferList>("_buffer_cleared") { obj, _ ->
             obj.forEachExistingBuffer { _, buffer ->
                 buffer.onLinesCleared()
             }
         }
-         */
 
         addMessageHandler<LineList>("_buffer_line_data_changed") { obj, _ ->
             if (!P.handleBufferLineDataChanged) return@addMessageHandler

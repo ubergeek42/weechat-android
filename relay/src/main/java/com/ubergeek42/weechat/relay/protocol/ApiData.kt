@@ -98,6 +98,18 @@ data class BuffersPayload(
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
 @JsonIgnoreUnknownKeys
+data class BufferPayload(val body: BufferBody) : ApiData() {
+    @SerialName("request_id")
+    override val requestId: String? = null
+    @SerialName("event_name")
+    override val eventName: String? = null
+
+    override fun toRelayObject(): BufferList = BufferList(listOf(Buffer(body)))
+}
+
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+@JsonIgnoreUnknownKeys
 data class BufferBody(
     @Serializable(with = BigDecimalSerializer::class)
     val id: Long,
@@ -229,6 +241,7 @@ object PayloadSerializer : JsonContentPolymorphicSerializer<ApiData>(ApiData::cl
         return when (type) {
             "version" -> VersionPayload.serializer()
             "buffers" -> BuffersPayload.serializer()
+            "buffer" -> BufferPayload.serializer()
             "lines" -> LinesPayload.serializer()
             "line" -> LinePayload.serializer()
             "option" -> OptionPayload.serializer()
