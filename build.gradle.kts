@@ -34,8 +34,7 @@ fun String.isNonStable(): Boolean {
 tasks.named<DependencyUpdatesTask>("dependencyUpdates") {
     checkConstraints = true
     rejectVersionIf {
-        (candidate.version.isNonStable() && !currentVersion.isNonStable()) ||
-                !satisfiesDeclaredBound
+        candidate.version.isNonStable() && !currentVersion.isNonStable()
     }
 }
 
