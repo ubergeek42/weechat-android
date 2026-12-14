@@ -48,7 +48,7 @@ object BufferList {
                 BufferSpec.listBuffersRequest,
                 //LastLinesSpec.request,          // see Lines.shouldAddSquiggleOnNewLastLine
                 //LastReadLineSpec.request,
-                //HotlistSpec.request,
+                HotlistSpec.request,
                 makeSyncRequest(!foreground)
             ).joinToString(",", prefix = "[", postfix = "]")
         )
@@ -193,6 +193,7 @@ object BufferList {
 
     @JvmStatic @AnyThread fun syncHotlist() {
         //SendMessageEvent.fire(LastReadLineSpec.request + "\n" + HotlistSpec.request)
+        SendMessageEvent.fire(HotlistSpec.request)
     }
 
     // if optimizing traffic, sync hotlist to make sure the number of unread messages is correct
@@ -423,16 +424,18 @@ object BufferList {
         //////////////////////////////////////////////////////////////////////////////////// hotlist
         ////////////////////////////////////////////////////////////////////////////////////////////
 
-        var bufferToLastReadLine = LongSparseArray<Long>()
         var lastHotlistUpdateTime = 0L
 
         /*
         addMessageHandler<Hdata>("last_read_lines") { obj, _ ->
-            bufferToLastReadLine = LongSparseArray<Long>().apply {
+            val bufferToLastReadLine = LongSparseArray<Long>().apply {
                 obj.forEach { entry ->
                     val spec = LastReadLineSpec(entry)
                     put(spec.bufferPointer, spec.linePointer)
                 }
+            }
+            buffers.forEach { buffer ->
+                buffer.updateServerReadMarker(bufferToLastReadLine[buffer.pointer, LINE_MISSING])
             }
         }
 
@@ -454,8 +457,9 @@ object BufferList {
                         pair.lastPointer, pair.lastVisiblePointer)
             }
         }
+        */
 
-        addMessageHandler<Hdata>("hotlist") { obj, _ ->
+        addMessageHandler<com.ubergeek42.weechat.Hotlists>("hotlist") { obj, _ ->
             val bufferToHotlistSpec = LongSparseArray<HotlistSpec>()
 
             obj.forEach { entry ->
@@ -472,14 +476,12 @@ object BufferList {
                 val hotMessagesInvalid = buffer.updateHotlist(
                         newHighlights = spec?.highlights ?: 0,
                         newUnreads = spec?.unreads ?: 0,
-                        lastReadLine = bufferToLastReadLine[buffer.pointer, LINE_MISSING],
                         timeSinceLastHotlistUpdate = timeSinceLastHotlistUpdate)
                 Hotlist.adjustHotListForBuffer(buffer, hotMessagesInvalid)
             }
 
             notifyBuffersChanged()
         }
-         */
 
         ////////////////////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////////////// nicks

@@ -5,6 +5,7 @@ package com.ubergeek42.WeechatAndroid.relay
 import com.ubergeek42.WeechatAndroid.R
 import com.ubergeek42.WeechatAndroid.service.P
 import com.ubergeek42.weechat.BufferLine
+import com.ubergeek42.weechat.Hotlist
 import com.ubergeek42.weechat.relay.connection.Handshake
 import com.ubergeek42.weechat.relay.connection.find
 import com.ubergeek42.weechat.relay.protocol.Hashtable
@@ -40,8 +41,10 @@ enum class Notify(val value: Int) {
     inline val shortName: String? get() = entry.shortName
     inline val title: String? get() = entry.title
     inline val type: Type get() = entry.localVariables?.let(Type::fromLocalVariables) ?: Type.Channel
+    inline val lastReadLineId: Long? get() = entry.lastReadLineId
 
     fun updateBuffer(buffer: Buffer, silently: Boolean = false) {
+        lastReadLineId?.let(buffer::updateServerReadMarker)
         buffer.update(silently) {
             number = entry.number
             fullName = entry.fullName
@@ -56,12 +59,12 @@ enum class Notify(val value: Int) {
 
     // todo get rid of openWhileRunning
     fun toBuffer(openWhileRunning: Boolean) = Buffer(pointer).apply {
+        // saved data would be meaningless for a newly opened buffer
+        if (!openWhileRunning) P.restoreLastReadLine(this)
+
         updateBuffer(this, silently = true)
 
         if (P.isBufferOpen(pointer)) addOpenKey("main-activity", syncHotlistOnOpen = false)
-
-        // saved data would be meaningless for a newly opened buffer
-        if (!openWhileRunning) P.restoreLastReadLine(this)
 
         // when a buffer is open while the application is already connected, such as when someone
         // pms us, we don't have lastReadLine yet and so the subsequent hotlist update will trigger
@@ -150,22 +153,14 @@ enum class Notify(val value: Int) {
  */
 
 
-class HotlistSpec(entry: HdataEntry) {
-    /*
-    val unreads: Int        // chat messages & private messages
-    val highlights: Int     // highlights
-    val bufferPointer = entry.getPointerLong("buffer")
-
-    init {
-        val count = entry.getArray("count")
-        unreads = count[1].asInt() + count[2].asInt()
-        highlights = count.get(3).asInt()
-    }
-
-     */
+class HotlistSpec(entry: Hotlist) {
+    val bufferPointer = entry.bufferId
+    val unreads: Int = entry.unreads        // chat messages & private messages
+    val highlights: Int = entry.highlights     // highlights
 
     companion object {
-        const val request = "(hotlist) hdata hotlist:gui_hotlist(*) buffer,count"
+        //const val request = "(hotlist) hdata hotlist:gui_hotlist(*) buffer,count"
+        val request = Json.encodeToString(mapOf("request" to "GET /api/hotlist", "request_id" to "hotlist"))
     }
 }
 

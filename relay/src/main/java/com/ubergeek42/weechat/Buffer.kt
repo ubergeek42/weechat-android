@@ -13,6 +13,7 @@ class Buffer {
     val localVariables: Map<String, String>?
     val hidden: Boolean
     val dayChange: Boolean
+    val lastReadLineId: Long?
 
     constructor(entry: HdataEntry) {
         pointer = entry.pointerLong
@@ -24,6 +25,7 @@ class Buffer {
         localVariables = null
         hidden = entry.getIntOrNull("hidden") == 1
         dayChange = entry.getStringOrNull("day_change") == "on"
+        lastReadLineId = null
     }
 
     constructor(entry: BufferBody) {
@@ -42,5 +44,6 @@ class Buffer {
         localVariables = entry.localVariables
         hidden = entry.hidden
         dayChange = entry.dayChange
+        lastReadLineId = entry.lastReadLineId
     }
 }

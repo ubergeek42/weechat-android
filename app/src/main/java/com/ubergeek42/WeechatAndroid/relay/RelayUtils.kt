@@ -26,7 +26,10 @@ inline fun List<com.ubergeek42.weechat.Buffer>.forEachBufferSpec(block: (spec: B
 
 inline fun List<com.ubergeek42.weechat.Buffer>.forEachExistingBuffer(block: (spec: BufferSpec, buffer: Buffer) -> Unit) {
     forEachBufferSpec { spec ->
-        BufferList.findByPointer(spec.pointer)?.let { buffer -> block(spec, buffer) }
+        BufferList.findByPointer(spec.pointer)?.let { buffer ->
+            spec.lastReadLineId?.let(buffer::updateServerReadMarker)
+            block(spec, buffer)
+        }
     }
 }
 

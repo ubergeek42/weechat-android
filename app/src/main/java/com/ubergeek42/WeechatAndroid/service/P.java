@@ -527,10 +527,12 @@ public class P implements SharedPreferences.OnSharedPreferenceChangeListener{
     ////////////////////////////////////////////////////////////////////////////////////////////////
 
     private static class BufferHotData implements Serializable {
+        private static final long serialVersionUID = -5882034381837857447L;
         long lastSeenLine = -1;
         long lastReadLineServer = -1;
         int readUnreads = 0;
         int readHighlights = 0;
+        boolean serverReadMarkerChanged = false;
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////
@@ -543,6 +545,7 @@ public class P implements SharedPreferences.OnSharedPreferenceChangeListener{
             buffer.lastReadLineServer = data.lastReadLineServer;
             buffer.readUnreads = data.readUnreads;
             buffer.readHighlights = data.readHighlights;
+            buffer.serverReadMarkerChanged = data.serverReadMarkerChanged;
         }
     }
 
@@ -557,6 +560,7 @@ public class P implements SharedPreferences.OnSharedPreferenceChangeListener{
         data.lastReadLineServer = buffer.lastReadLineServer;
         data.readUnreads = buffer.readUnreads;
         data.readHighlights = buffer.readHighlights;
+        data.serverReadMarkerChanged = buffer.serverReadMarkerChanged;
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////

@@ -106,6 +106,7 @@ class Buffer @WorkerThread constructor(
     @JvmField var lastReadLineServer = LINE_MISSING
     @JvmField var readUnreads = 0
     @JvmField var readHighlights = 0
+    @JvmField var serverReadMarkerChanged = false
 
     // number of hotlist updates while syncing this buffer. if >= 2, when the new update arrives, we
     // keep own unreads/highlights as they have been correct since the last update
@@ -342,23 +343,26 @@ class Buffer @WorkerThread constructor(
     // updated. in some circumstances, especially when the buffer has been read in weechat, the
     // number of new unreads can be smaller than either value stored in the buffer. in such cases,
     // we opt for full update.
+    @WorkerThread @Synchronized fun updateServerReadMarker(lastReadLine: Long) {
+        if (lastReadLine != lastReadLineServer) {
+            lastSeenLine = lastReadLine
+            lastReadLineServer = lastReadLine
+            serverReadMarkerChanged = true
+        }
+    }
+
     // returns whether local hot messages are to be invalidated
     @WorkerThread @Synchronized fun updateHotlist(
-            newHighlights: Int, newUnreads: Int, lastReadLine: Long, timeSinceLastHotlistUpdate: Long
+            newHighlights: Int, newUnreads: Int, timeSinceLastHotlistUpdate: Long
     ): Boolean {
-        var bufferHasBeenReadInWeechat = false
+        val bufferHasBeenReadInWeechat = serverReadMarkerChanged &&
+            (lastReadLineServer != LINE_MISSING || timeSinceLastHotlistUpdate > 10 * 60 * 1000)
+        serverReadMarkerChanged = false
         var syncedSinceLastUpdate = false
 
         if (isOpen || !P.optimizeTraffic) {
             hotlistUpdatesWhileSyncing++
             syncedSinceLastUpdate = hotlistUpdatesWhileSyncing >= 2
-        }
-
-        if (lastReadLine != lastReadLineServer) {
-            lastSeenLine = lastReadLine
-            lastReadLineServer = lastReadLine
-            if (lastReadLine != LINE_MISSING ||
-                    timeSinceLastHotlistUpdate > 10 * 60 * 1000) bufferHasBeenReadInWeechat = true
         }
 
         val fullUpdate = !syncedSinceLastUpdate && bufferHasBeenReadInWeechat

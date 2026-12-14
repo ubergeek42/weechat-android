@@ -2,6 +2,8 @@ package com.ubergeek42.weechat.relay.protocol
 
 import com.ubergeek42.weechat.Buffer
 import com.ubergeek42.weechat.BufferLine
+import com.ubergeek42.weechat.Hotlist
+import com.ubergeek42.weechat.Hotlists
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -193,6 +195,35 @@ data class LineBody(
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
 @JsonIgnoreUnknownKeys
+data class HotlistPayload(
+    @SerialName("body_type")
+    val bodyType: String,
+    val body: List<HotlistBody>,
+) : ApiData() {
+    @SerialName("request_id")
+    override val requestId: String? = null; // FIXME: why not in superclass?
+
+    @SerialName("event_name")
+    override val eventName: String? = null; // FIXME: why not in superclass?
+
+    override fun toRelayObject(): Hotlists {
+        return Hotlists(body.map { hotlist -> Hotlist(hotlist) })
+    }
+}
+
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+@JsonIgnoreUnknownKeys
+data class HotlistBody(
+    @SerialName("buffer_id")
+    @Serializable(with = BigDecimalSerializer::class)
+    val bufferId: Long,
+    val count: List<Int>
+)
+
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+@JsonIgnoreUnknownKeys
 data class OptionPayload(
     val body: OptionBody,
 ) : ApiData() {
@@ -264,6 +295,7 @@ object PayloadSerializer : JsonContentPolymorphicSerializer<ApiData>(ApiData::cl
             "buffer" -> BufferPayload.serializer()
             "lines" -> LinesPayload.serializer()
             "line" -> LinePayload.serializer()
+            "hotlist" -> HotlistPayload.serializer()
             "option" -> OptionPayload.serializer()
             else -> Noop.serializer() // FIXME: don't fall through for /api/sync?
             //else -> throw SerializationException("Unknown type: $type")
