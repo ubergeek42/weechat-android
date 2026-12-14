@@ -60,6 +60,7 @@ object BufferList {
         syncGeneration++
         handlers.clear()
         lineRequests.clear()
+        buffers.forEach { it.onDisconnected() }
         pendingBuffers.forEach { (pointer, pending) ->
             showPendingPlaceholder(pointer, pending)
             pending.inFlight = 0

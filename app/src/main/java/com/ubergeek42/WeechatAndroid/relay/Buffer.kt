@@ -125,6 +125,13 @@ class Buffer @WorkerThread constructor(
         nicks = buffer.nicks.apply { status = Nicks.Status.Init }
     }
 
+    @AnyThread @Synchronized fun onDisconnected() {
+        hotlistUpdatesWhileSyncing = 0
+        flagResetHotMessagesOnNewOwnLine = false
+        if (lines.status == Lines.Status.Fetching) lines.status = Lines.Status.Init
+        nicks.status = Nicks.Status.Init
+    }
+
     val isOpen get() = openKeys.isNotEmpty()
 
     @JvmField var unreads = 0
@@ -309,7 +316,10 @@ class Buffer @WorkerThread constructor(
 
     @MainThread @Synchronized fun refreshAfterSync() {
         lines.status = Lines.Status.Init
-        if (bufferEyes.isNotEmpty()) requestMoreLines()
+        if (bufferEyes.isNotEmpty()) {
+            requestMoreLines()
+            if (nicks.status == Nicks.Status.Init) BufferList.requestNicklistForBuffer(pointer)
+        }
     }
 
     var lastSeenLine: Long
