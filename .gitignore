@@ -13,6 +13,9 @@ build
 /app/dev
 /app/release
 
+# Android NDK / C++ build cache
+.cxx/
+
 # eclipse project stuff
 .settings
 .project

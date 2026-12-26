@@ -133,6 +133,19 @@ android {
             )
         }
     }
+
+    // Pin NDK as the default shipped with AGP lacks `android_getnetworkblockedreason`
+    ndkVersion = "30.0.16248370"
+
+    // This sets the minimum supported android API in SDK to 37,
+    // which allows calling `android_getnetworkblockedreason` directly.
+    @Suppress("UnstableApiUsage") // externalNativeBuild, cmake
+    defaultConfig.externalNativeBuild.cmake.arguments("-DANDROID_PLATFORM=android-37")
+
+    externalNativeBuild.cmake {
+        path = file("src/main/cpp/CMakeLists.txt")
+        version = "3.22.1+"
+    }
 }
 
 ksp {
