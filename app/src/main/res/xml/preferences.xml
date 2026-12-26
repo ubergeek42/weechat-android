@@ -160,6 +160,18 @@
         </PreferenceCategory>
 
         <PreferenceCategory
+            android:key="connection_access_local_network_group"
+            android:title="@string/pref__connection__access_local_network_group">
+
+            <SwitchPreferenceCompat
+                android:key="connection_access_local_network"
+                android:title="@string/pref__connection__access_local_network"
+                android:summary="@string/pref__connection__access_local_network_summary"
+                app:persistent="false"
+                android:defaultValue="false" />
+        </PreferenceCategory>
+
+        <PreferenceCategory
             android:key="connection_misc_group"
             android:title="@string/pref__connection__misc_group">
             <CheckBoxPreference

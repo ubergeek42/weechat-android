@@ -1,6 +1,9 @@
 package com.ubergeek42.WeechatAndroid;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -14,6 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
@@ -26,6 +30,7 @@ import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceScreen;
 import androidx.preference.RingtonePreferenceFix;
+import androidx.preference.SwitchPreferenceCompat;
 import androidx.preference.ThemeManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -196,6 +201,7 @@ public class PreferencesActivity extends AppCompatActivity implements Preference
                 sshGroup = findPreference(PREF_SSH_GROUP);
                 wsPath = findPreference(PREF_WS_PATH);
                 showHideStuff(getPreferenceScreen().getSharedPreferences().getString(PREF_CONNECTION_TYPE, PREF_CONNECTION_TYPE_D));
+                setupAccessLocalNetworkGroupAndSwitch();
                 listenTo = new String[] {PREF_CONNECTION_TYPE, PREF_HOST, PREF_PORT};
             } else if (PREF_SSH_GROUP.equals(key)) {
                 listenTo = new String[]{PREF_SSH_AUTHENTICATION_METHOD, PREF_SSH_HOST, PREF_SSH_PORT};
@@ -236,6 +242,11 @@ public class PreferencesActivity extends AppCompatActivity implements Preference
             if (actionBar != null)
                 actionBar.setTitle((key == null) ? getString(R.string.menu__preferences) : findPreference(key).getTitle());
             super.onActivityCreated(savedInstanceState);
+        }
+
+        @Override public void onResume() {
+            super.onResume();
+            if (PREF_CONNECTION_GROUP.equals(key)) checkUncheckAccessLocalNetworkSwitch();
         }
 
         // this is required for RingtonePreferenceFix, which requires an activity to operate
@@ -375,6 +386,59 @@ public class PreferencesActivity extends AppCompatActivity implements Preference
             if (p != null) p.setVisible(basic);
             p = findPreference(PREF_UPLOAD_AUTHENTICATION_BASIC_PASSWORD);
             if (p != null) p.setVisible(basic);
+        }
+
+        private static final boolean CAN_REQUEST_ACCESS_LOCAL_NETWORK = Build.VERSION.SDK_INT >= 37;
+
+        /// Only shown on API 37 and beyond. Below, local network access doesn't need a permission.
+        ///
+        /// On tap,
+        ///   * If off, show the permission dialog.
+        ///     If the user repeatedly chooses to deny the permission, the dialog is not shown;
+        ///     this situation is not handled in any way for simplicity.
+        ///   * If on, the user is taken to the App info system screen,
+        ///     which is as close as we can get to the permission in there.
+        ///     From there, they can deny the permission, which kills the process.
+        ///
+        /// In both cases [onResume] is eventually called, so we simply use that to set the switch,
+        /// ignoring the permission request code.
+        ///
+        /// TODO Rework this to request the permission when actually attempting to connect via LAN.
+        ///   At the time, it's problematic, as
+        ///   * our connectivity code is Android-agnostic
+        ///     and `android_getnetworkblockedreason` is Android-specific, and
+        ///   * Happy Eyeballs opens multiple sockets
+        ///     and it's not clear how error detection should be handled in this case.
+        private void setupAccessLocalNetworkGroupAndSwitch() {
+            PreferenceGroup group = getPreferenceScreen().findPreference(PREF_CONNECTION_ACCESS_LOCAL_NETWORK_GROUP);
+            if (group != null) group.setVisible(CAN_REQUEST_ACCESS_LOCAL_NETWORK);
+
+            if (CAN_REQUEST_ACCESS_LOCAL_NETWORK) {
+                SwitchPreferenceCompat preference = getPreferenceScreen().findPreference(PREF_CONNECTION_ACCESS_LOCAL_NETWORK);
+                if (preference != null) {
+                    preference.setOnPreferenceChangeListener((p, newValue) -> {
+                        boolean isChecked = (Boolean) newValue;
+                        if (isChecked) {
+                            requireActivity().requestPermissions(new String[]{Manifest.permission.ACCESS_LOCAL_NETWORK}, 0);
+                        } else {
+                            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                            intent.setData(Uri.fromParts("package", requireContext().getPackageName(), null));
+                            startActivity(intent);
+                        }
+                        return false; // Don't toggle the switch until action is taken.
+                    });
+                }
+            }
+        }
+
+        private void checkUncheckAccessLocalNetworkSwitch() {
+            if (CAN_REQUEST_ACCESS_LOCAL_NETWORK) {
+                SwitchPreferenceCompat preference = getPreferenceScreen().findPreference(PREF_CONNECTION_ACCESS_LOCAL_NETWORK);
+                if (preference != null) {
+                    int checkResult = ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_LOCAL_NETWORK);
+                    preference.setChecked(checkResult == PackageManager.PERMISSION_GRANTED);
+                }
+            }
         }
 
         // recursively make all currently visible preference titles multiline

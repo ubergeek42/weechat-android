@@ -559,6 +559,18 @@
     <string name="pref__connection__synchronization__handle_buffer_line_data_changed_summary">
         In rare circumstances displaying line changes may lead to jerky animation</string>
 
+    <!-- ############################## connection: permission ############################## -->
+
+    <string name="pref__connection__access_local_network_group">
+        Permission</string>
+
+    <string name="pref__connection__access_local_network">
+        Access local network</string>
+    <string name="pref__connection__access_local_network_summary">
+        Android 17 requires a permission to access your local network,
+        which the system may label as access to nearby devices.
+        Without it, local network connections will time out.</string>
+
     <!-- ############################## connection: miscellaneous ############################## -->
 
     <string name="pref__connection__misc_group">Miscellaneous</string>

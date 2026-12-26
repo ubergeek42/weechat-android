@@ -58,6 +58,9 @@ public class Constants {
     final static public String PREF_HANDSHAKE_METHOD_MODERN_FAST_AND_SLOW = "modern_fast_and_slow";
     final static public String PREF_HANDSHAKE_METHOD_D = PREF_HANDSHAKE_METHOD_COMPATIBILITY;
 
+    // permission
+    final static public String PREF_CONNECTION_ACCESS_LOCAL_NETWORK_GROUP = "connection_access_local_network_group";
+    final static public String PREF_CONNECTION_ACCESS_LOCAL_NETWORK = "connection_access_local_network";
 
     // misc
     final static public String PREF_LINE_INCREMENT = "line_increment";
