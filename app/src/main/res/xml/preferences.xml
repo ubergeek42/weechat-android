@@ -165,6 +165,7 @@
 
             <SwitchPreferenceCompat
                 android:key="connection_access_local_network"
+                android:icon="@drawable/ic_lan"
                 android:title="@string/pref__connection__access_local_network"
                 android:summary="@string/pref__connection__access_local_network_summary"
                 app:persistent="false"
