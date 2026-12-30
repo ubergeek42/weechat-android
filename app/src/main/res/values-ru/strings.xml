@@ -559,6 +559,18 @@
     <string name="pref__connection__synchronization__handle_buffer_line_data_changed_summary">
         В редких случаях отображение изменений строк может приводить к дёрганой анимации</string>
 
+    <!-- ############################## connection: permission ############################## -->
+
+    <string name="pref__connection__access_local_network_group">
+        Разрешение</string>
+
+    <string name="pref__connection__access_local_network">
+        Доступ к локальной сети</string>
+    <string name="pref__connection__access_local_network_summary">
+        Для подключений по локальной сети в Android 17
+        необходимо разрешение на доступ к «устройствам поблизости».
+        Без него локальные подключения будет прерываться по истечении времени ожидания.</string>
+
     <!-- ############################## connection: miscellaneous ############################## -->
 
     <string name="pref__connection__misc_group">Всякая всячина</string>
