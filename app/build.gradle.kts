@@ -57,8 +57,8 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        versionCode = 1_12_00
-        versionName = "1.12"
+        versionCode = 1_12_01
+        versionName = "1.12.1"
 
         minSdk = 26
         buildConfigField("String", "VERSION_BANNER", "\"" + versionBanner() + "\"")

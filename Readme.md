@@ -32,6 +32,10 @@ Pull requests are welcome—but please check with us on IRC before starting a su
 
 ### Changelog
 
+##### v1.12.1
+
+* Fix access to local network on Android 17
+
 ##### v1.12
 
 * Add preference for line height, paragraph spacing and font features
