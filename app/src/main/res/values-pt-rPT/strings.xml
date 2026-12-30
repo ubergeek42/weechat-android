@@ -550,6 +550,18 @@
     <string name="pref__connection__synchronization__handle_buffer_line_data_changed_summary">
         Em casos raros, mostrar alterações de linhas pode causar animações irregulares</string>
 
+    <!-- ############################## connection: permission ############################## -->
+
+    <string name="pref__connection__access_local_network_group">
+        Permissão</string>
+
+    <string name="pref__connection__access_local_network">
+        Aceder à rede local</string>
+    <string name="pref__connection__access_local_network_summary">
+        O Android 17 requer uma permissão para aceder à rede local,
+        que o sistema pode apresentar como acesso a dispositivos próximos.
+        Sem ela, as ligações à rede local irão exceder o tempo limite.</string>
+
     <!-- ############################## connection: miscellaneous ############################## -->
 
     <string name="pref__connection__misc_group">Diversos</string>
