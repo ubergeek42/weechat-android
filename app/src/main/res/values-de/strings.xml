@@ -560,6 +560,19 @@
     <string name="pref__connection__synchronization__handle_buffer_line_data_changed_summary">
         In seltenen Fällen kann die Anzeige von Zeilenänderungen zu ruckelnden Animationen führen</string>
 
+    <!-- ############################## connection: permission ############################## -->
+
+    <string name="pref__connection__access_local_network_group">
+        Berechtigung</string>
+
+    <string name="pref__connection__access_local_network">
+        Zugriff auf das lokale Netzwerk</string>
+    <string name="pref__connection__access_local_network_summary">
+        Android 17 erfordert eine Berechtigung für den Zugriff auf Ihr lokales Netzwerk,
+        die vom System möglicherweise als „Geräte in der Nähe“ bezeichnet wird.
+        Ohne diese Berechtigung kommt es bei lokalen Netzwerkverbindungen
+        zu einer Zeitüberschreitung (Timeout).</string>
+
     <!-- ############################## connection: miscellaneous ############################## -->
 
     <string name="pref__connection__misc_group">Sonstiges</string>
