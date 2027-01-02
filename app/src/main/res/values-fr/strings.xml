@@ -556,6 +556,18 @@
     <string name="pref__connection__synchronization__handle_buffer_line_data_changed_summary">
         Il est possible que cela entraîne occasionnellement des animations saccadées</string>
 
+    <!-- ############################## connection: permission ############################## -->
+
+    <string name="pref__connection__access_local_network_group">
+        Permission</string>
+
+    <string name="pref__connection__access_local_network">
+        Accès au réseau local</string>
+    <string name="pref__connection__access_local_network_summary">
+        Android 17 nécessite une permission pour accéder au réseau local,
+        aussi appelée «&nbsp;Appareils à proximité&nbsp;».
+        Sans cela, se connecter à une adresse locale se terminera en une erreur de time-out.</string>
+
     <!-- ############################## connection: miscellaneous ############################## -->
 
     <string name="pref__connection__misc_group">Divers</string>
